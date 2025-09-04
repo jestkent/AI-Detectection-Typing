@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Home Row Typing Tutor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .stats-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 30px;
+            background: #f8f9fa;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #4CAF50;
+        }
+
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .lesson-area {
+            padding: 30px;
+        }
+
+        .keyboard-visual {
+            background: #2c3e50;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: inset 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .keyboard-row {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .key {
+            background: linear-gradient(45deg, #34495e, #2c3e50);
+            border: 2px solid #1a252f;
+            border-radius: 8px;
+            color: white;
+            width: 50px;
+            height: 50px;
+            margin: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .key.home-row {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            border-color: #388e3c;
+            box-shadow: 0 0 15px rgba(76, 175, 80, 0.5);
+        }
+
+        .key.active {
+            background: linear-gradient(45deg, #FF6B35, #F7931E);
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(255, 107, 53, 0.8);
+        }
+
+        .key.correct {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            animation: correctPulse 0.6s ease;
+        }
+
+        .key.incorrect {
+            background: linear-gradient(45deg, #F44336, #d32f2f);
+            animation: incorrectShake 0.6s ease;
+        }
+
+        @keyframes correctPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); box-shadow: 0 0 30px rgba(76, 175, 80, 1); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes incorrectShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .finger-guide {
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 10px;
+            color: #bbb;
+        }
+
+        .text-display {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            font-size: 1.5em;
+            line-height: 1.8;
+            font-family: 'Courier New', monospace;
+            text-align: center;
+            margin-bottom: 20px;
+            border: 3px solid #e9ecef;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .text-display .char {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .text-display .char.correct {
+            color: #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+        }
+
+        .text-display .char.incorrect {
+            color: #F44336;
+            background: rgba(244, 67, 54, 0.1);
+        }
+
+        .text-display .char.current {
+            background: #FF6B35;
+            color: white;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .btn.primary {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+        }
+
+        .ai-feedback {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .ai-feedback h3 {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .ai-feedback .robot-icon {
+            font-size: 1.2em;
+        }
+
+        .progress-bar {
+            background: #e9ecef;
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-fill {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            height: 100%;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .level-selector {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .level-btn {
+            background: #e9ecef;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .level-btn.active {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+        }
+
+        .accuracy-indicator {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 1000;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .key {
+                width: 35px;
+                height: 35px;
+                font-size: 12px;
+            }
+            
+            .text-display {
+                font-size: 1.2em;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AI Home Row Typing Tutor</h1>
+            <p>Master the fundamentals of touch typing with intelligent feedback</p>
+        </div>
+
+        <div class="stats-panel">
+            <div class="stat-card">
+                <div class="stat-number" id="wpm">0</div>
+                <div class="stat-label">WPM</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="accuracy">100%</div>
+                <div class="stat-label">Accuracy</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="streak">0</div>
+                <div class="stat-label">Streak</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="level">1</div>
+                <div class="stat-label">Level</div>
+            </div>
+        </div>
+
+        <div class="lesson-area">
+            <div class="level-selector">
+                <button class="level-btn active" data-level="1">Home Row Basics</button>
+                <button class="level-btn" data-level="2">Simple Words</button>
+                <button class="level-btn" data-level="3">Common Phrases</button>
+                <button class="level-btn" data-level="4">Mixed Practice</button>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress" style="width: 0%">0%</div>
+            </div>
+
+            <div class="ai-feedback" id="aiFeedback">
+                <h3><span class="robot-icon">🤖</span> AI Coach</h3>
+                <p>Welcome! Place your fingers on the home row (ASDF JKL;) and let's begin. I'll guide you through proper finger placement and technique.</p>
+            </div>
+
+            <div class="text-display" id="textDisplay">
+                <span>Click "Start Lesson" to begin your typing journey!</span>
+            </div>
+
+            <div class="controls">
+                <button class="btn primary" id="startBtn">Start Lesson</button>
+                <button class="btn" id="resetBtn">Reset</button>
+                <button class="btn" id="newTextBtn">New Text</button>
+            </div>
+
+            <div class="keyboard-visual">
+                <div class="keyboard-row">
+                    <div class="key" data-key="q">Q</div>
+                    <div class="key" data-key="w">W</div>
+                    <div class="key" data-key="e">E</div>
+                    <div class="key" data-key="r">R</div>
+                    <div class="key" data-key="t">T</div>
+                    <div class="key" data-key="y">Y</div>
+                    <div class="key" data-key="u">U</div>
+                    <div class="key" data-key="i">I</div>
+                    <div class="key" data-key="o">O</div>
+                    <div class="key" data-key="p">P</div>
+                </div>
+                <div class="keyboard-row">
+                    <div class="key home-row" data-key="a">A<div class="finger-guide">Pinky</div></div>
+                    <div class="key home-row" data-key="s">S<div class="finger-guide">Ring</div></div>
+                    <div class="key home-row" data-key="d">D<div class="finger-guide">Middle</div></div>
+                    <div class="key home-row" data-key="f">F<div class="finger-guide">Index</div></div>
+                    <div class="key" data-key="g">G</div>
+                    <div class="key" data-key="h">H</div>
+                    <div class="key home-row" data-key="j">J<div class="finger-guide">Index</div></div>
+                    <div class="key home-row" data-key="k">K<div class="finger-guide">Middle</div></div>
+                    <div class="key home-row" data-key="l">L<div class="finger-guide">Ring</div></div>
+                    <div class="key home-row" data-key=";">;<div class="finger-guide">Pinky</div></div>
+                </div>
+                <div class="keyboard-row">
+                    <div class="key" data-key="z">Z</div>
+                    <div class="key" data-key="x">X</div>
+                    <div class="key" data-key="c">C</div>
+                    <div class="key" data-key="v">V</div>
+                    <div class="key" data-key="b">B</div>
+                    <div class="key" data-key="n">N</div>
+                    <div class="key" data-key="m">M</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="accuracy-indicator">
+        <div style="font-weight: bold; margin-bottom: 5px;">Live Stats</div>
+        <div>Speed: <span id="liveWPM">0</span> WPM</div>
+        <div>Accuracy: <span id="liveAccuracy">100</span>%</div>
+    </div>
+
+    <script>
+        class TypingTutor {
+            constructor() {
+                this.currentText = '';
+                this.currentIndex = 0;
+                this.startTime = null;
+                this.errors = 0;
+                this.totalChars = 0;
+                this.streak = 0;
+                this.maxStreak = 0;
+                this.level = 1;
+                this.isActive = false;
+                
+                // AI analysis data
+                this.fingerErrors = {
+                    'pinky': 0, 'ring': 0, 'middle': 0, 'index': 0
+                };
+                this.commonMistakes = {};
+                this.typingPattern = [];
+                
+                this.lessons = {
+                    1: ['asdf jkl;', 'fjdk slaa', 'jfkd lsaa', 'asdf asdf', 'jkl; jkl;'],
+                    2: ['sad', 'ask', 'fall', 'jazz', 'dad', 'all', 'jak', 'lad'],
+                    3: ['a sad dad', 'ask all', 'fall jazz', 'as a lad', 'dad falls'],
+                    4: ['the quick brown fox jumps', 'pack my box with five dozen', 'how vexingly quick daft zebras']
+                };
+                
+                this.fingerMap = {
+                    'a': 'pinky', 's': 'ring', 'd': 'middle', 'f': 'index',
+                    'j': 'index', 'k': 'middle', 'l': 'ring', ';': 'pinky'
+                };
+                
+                this.init();
+            }
+            
+            init() {
+                this.bindEvents();
+                this.generateText();
+                this.updateDisplay();
+            }
+            
+            bindEvents() {
+                document.getElementById('startBtn').addEventListener('click', () => this.startLesson());
+                document.getElementById('resetBtn').addEventListener('click', () => this.reset());
+                document.getElementById('newTextBtn').addEventListener('click', () => this.generateText());
+                
+                document.addEventListener('keydown', (e) => this.handleKeyPress(e));
+                
+                document.querySelectorAll('.level-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active'));
+                        e.target.classList.add('active');
+                        this.level = parseInt(e.target.dataset.level);
+                        this.generateText();
+                        this.updateLevel();
+                    });
+                });
+            }
+            
+            generateText() {
+                const levelTexts = this.lessons[this.level] || this.lessons[1];
+                this.currentText = levelTexts[Math.floor(Math.random() * levelTexts.length)];
+                this.currentIndex = 0;
+                this.updateTextDisplay();
+            }
+            
+            updateTextDisplay() {
+                const display = document.getElementById('textDisplay');
+                let html = '';
+                
+                for (let i = 0; i < this.currentText.length; i++) {
+                    const char = this.currentText[i];
+                    let className = '';
+                    
+                    if (i < this.currentIndex) {
+                        className = 'correct';
+                    } else if (i === this.currentIndex) {
+                        className = 'current';
+                    }
+                    
+                    html += `<span class="char ${className}">${char === ' ' ? '&nbsp;' : char}</span>`;
+                }
+                
+                display.innerHTML = html;
+            }
+            
+            startLesson() {
+                this.isActive = true;
+                this.startTime = Date.now();
+                document.getElementById('startBtn').textContent = 'Typing...';
+                document.getElementById('startBtn').disabled = true;
+                
+                this.updateAIFeedback("Great! Start typing. Focus on proper finger placement on the home row keys.");
+            }
+            
+            handleKeyPress(e) {
+                if (!this.isActive) return;
+                
+                e.preventDefault();
+                
+                const key = e.key.toLowerCase();
+                const expectedChar = this.currentText[this.currentIndex];
+                
+                // Record typing pattern for AI analysis
+                this.typingPattern.push({
+                    key: key,
+                    expected: expectedChar,
+                    timestamp: Date.now(),
+                    correct: key === expectedChar
+                });
+                
+                // Visual feedback on keyboard
+                this.highlightKey(key, key === expectedChar);
+                
+                if (key === expectedChar) {
+                    this.currentIndex++;
+                    this.streak++;
+                    this.maxStreak = Math.max(this.maxStreak, this.streak);
+                    
+                    if (this.currentIndex >= this.currentText.length) {
+                        this.completeLesson();
+                        return;
+                    }
+                } else {
+                    this.errors++;
+                    this.streak = 0;
+                    this.trackError(expectedChar, key);
+                }
+                
+                this.totalChars++;
+                this.updateTextDisplay();
+                this.updateStats();
+                this.provideAIFeedback();
+            }
+            
+            highlightKey(key, correct) {
+                const keyElement = document.querySelector(`[data-key="${key}"]`);
+                if (keyElement) {
+                    keyElement.classList.add(correct ? 'correct' : 'incorrect');
+                    setTimeout(() => {
+                        keyElement.classList.remove('correct', 'incorrect');
+                    }, 600);
+                }
+            }
+            
+            trackError(expected, typed) {
+                const expectedFinger = this.fingerMap[expected];
+                if (expectedFinger) {
+                    this.fingerErrors[expectedFinger]++;
+                }
+                
+                const mistake = `${expected}->${typed}`;
+                this.commonMistakes[mistake] = (this.commonMistakes[mistake] || 0) + 1;
+            }
+            
+            calculateWPM() {
+                if (!this.startTime) return 0;
+                const timeElapsed = (Date.now() - this.startTime) / 1000 / 60;
+                const wordsTyped = this.currentIndex / 5;
+                return Math.round(wordsTyped / timeElapsed) || 0;
+            }
+            
+            calculateAccuracy() {
+                if (this.totalChars === 0) return 100;
+                return Math.round(((this.totalChars - this.errors) / this.totalChars) * 100);
+            }
+            
+            updateStats() {
+                document.getElementById('wpm').textContent = this.calculateWPM();
+                document.getElementById('accuracy').textContent = this.calculateAccuracy() + '%';
+                document.getElementById('streak').textContent = this.streak;
+                document.getElementById('liveWPM').textContent = this.calculateWPM();
+                document.getElementById('liveAccuracy').textContent = this.calculateAccuracy();
+                
+                const progress = (this.currentIndex / this.currentText.length) * 100;
+                const progressBar = document.getElementById('progress');
+                progressBar.style.width = progress + '%';
+                progressBar.textContent = Math.round(progress) + '%';
+            }
+            
+            updateLevel() {
+                document.getElementById('level').textContent = this.level;
+            }
+            
+            provideAIFeedback() {
+                // AI feedback based on performance patterns
+                if (this.totalChars > 0 && this.totalChars % 10 === 0) {
+                    let feedback = this.generateAIFeedback();
+                    this.updateAIFeedback(feedback);
+                }
+            }
+            
+            generateAIFeedback() {
+                const accuracy = this.calculateAccuracy();
+                const wpm = this.calculateWPM();
+                
+                // Analyze finger error patterns
+                let problematicFinger = null;
+                let maxErrors = 0;
+                for (let finger in this.fingerErrors) {
+                    if (this.fingerErrors[finger] > maxErrors) {
+                        maxErrors = this.fingerErrors[finger];
+                        problematicFinger = finger;
+                    }
+                }
+                
+                // Generate contextual feedback
+                if (accuracy < 80) {
+                    return `Slow down and focus on accuracy! Your ${problematicFinger} finger needs attention. Accuracy is more important than speed initially.`;
+                } else if (accuracy >= 95 && wpm < 20) {
+                    return `Excellent accuracy! Now try to gradually increase your speed while maintaining precision.`;
+                } else if (wpm > 30) {
+                    return `Great speed! You're developing good muscle memory. Keep up the consistent practice.`;
+                } else if (this.streak > 15) {
+                    return `Outstanding streak! Your muscle memory is improving. This is how touch typing develops.`;
+                } else {
+                    return `Good progress! Remember to keep your wrists straight and fingers curved over the home row keys.`;
+                }
+            }
+            
+            updateAIFeedback(message) {
+                const feedback = document.getElementById('aiFeedback');
+                feedback.innerHTML = `<h3><span class="robot-icon">🤖</span> AI Coach</h3><p>${message}</p>`;
+            }
+            
+            completeLesson() {
+                this.isActive = false;
+                const finalWPM = this.calculateWPM();
+                const finalAccuracy = this.calculateAccuracy();
+                
+                document.getElementById('startBtn').textContent = 'Start Lesson';
+                document.getElementById('startBtn').disabled = false;
+                
+                let congratsMessage = `Lesson complete! `;
+                if (finalAccuracy >= 95) {
+                    congratsMessage += `Perfect accuracy at ${finalWPM} WPM! `;
+                } else if (finalAccuracy >= 85) {
+                    congratsMessage += `Good accuracy at ${finalWPM} WPM. `;
+                } else {
+                    congratsMessage += `Focus on accuracy before speed. `;
+                }
+                
+                congratsMessage += `Your best streak was ${this.maxStreak} characters. `;
+                
+                // Suggest next steps
+                if (finalAccuracy >= 90 && finalWPM >= 15) {
+                    congratsMessage += `Ready for the next level!`;
+                } else {
+                    congratsMessage += `Practice this level more for better muscle memory.`;
+                }
+                
+                this.updateAIFeedback(congratsMessage);
+                this.generateText(); // New text for next round
+            }
+            
+            reset() {
+                this.currentIndex = 0;
+                this.startTime = null;
+                this.errors = 0;
+                this.totalChars = 0;
+                this.streak = 0;
+                this.isActive = false;
+                this.fingerErrors = { 'pinky': 0, 'ring': 0, 'middle': 0, 'index': 0 };
+                this.commonMistakes = {};
+                this.typingPattern = [];
+                
+                document.getElementById('startBtn').textContent = 'Start Lesson';
+                document.getElementById('startBtn').disabled = false;
+                
+                this.updateTextDisplay();
+                this.updateStats();
+                this.updateAIFeedback("Reset complete! Ready to start a new lesson with proper home row technique.");
+            }
+            
+            updateDisplay() {
+                this.updateStats();
+                this.updateLevel();
+            }
+        }
+        
+        // Initialize the typing tutor when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new TypingTutor();
+        });
+        
+        // Highlight current key to press
+        setInterval(() => {
+            document.querySelectorAll('.key').forEach(key => key.classList.remove('active'));
+            
+            const tutor = document.querySelector('.container');
+            if (tutor) {
+                const currentChar = document.querySelector('.char.current');
+                if (currentChar) {
+                    const charText = currentChar.textContent.toLowerCase();
+                    const activeKey = document.querySelector(`[data-key="${charText}"]`);
+                    if (activeKey) {
+                        activeKey.classList.add('active');
+                    }
+                }
+            }
+        }, 100);
+    </script>
+</body>
+</html>
